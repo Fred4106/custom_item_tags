@@ -25,13 +25,15 @@
 
 package com.CustomItemTags;
 
+import joptsimple.internal.Strings;
+
 import java.util.Arrays;
 
 public class CustomTag
 {
-    public final String tag;
+    public String tag;
     public final int itemID;
-    public final CustomTagLocation loc;
+    public CustomTagLocation loc;
     CustomTag(String tag, int itemID)
     {
         this(tag, itemID, CustomTagLocation.BOTTOM_LEFT);
@@ -44,15 +46,35 @@ public class CustomTag
         this.loc = location;
     }
 
-    public CustomTag withLoc(CustomTagLocation l)
-    {
-        if (l == loc)
-        {
-            return this;
-        } else {
-            return new CustomTag(tag, itemID, l);
-        }
-    }
+	public CustomTag withLoc(CustomTagLocation l)
+	{
+		if (l == loc)
+		{
+			return this;
+		} else {
+			return new CustomTag(tag, itemID, l);
+		}
+	}
+
+	public void setTag(String text)
+	{
+		if (text == null) {
+			text = "";
+		}
+		if (!text.equals(tag)) {
+			tag = text;
+		}
+	}
+
+	public void setLoc(CustomTagLocation nLoc)
+	{
+		if (nLoc == null) {
+			nLoc = CustomTagLocation.BOTTOM_LEFT;
+		}
+		if (!nLoc.equals(loc)) {
+			loc = nLoc;
+		}
+	}
 
     public String toLine() {
         String toRet = this.tag + ", " +  this.itemID;

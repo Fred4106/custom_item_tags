@@ -33,6 +33,8 @@ import net.runelite.api.KeyCode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Collection;
+import java.util.stream.Collectors;
+
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.eventbus.Subscribe;
@@ -96,112 +98,130 @@ public class CustomItemTagsPlugin extends Plugin
 		return tags;
 	}
 
-	protected static Collection<CustomTag> getTags(){
-		return customTags;
-	}
+//	protected static Collection<CustomTag> getTags(){
+//		return customTags;
+//	}
 
-	private String getTagForItem(int itemId)
+	protected static CustomTag[] getTagsForItem(int itemId)
 	{
-		for (CustomTag tag : customTags)
-		{
-			if (tag.itemID == itemId)
-			{
-				return tag.tag;
-			}
-		}
-		return null;
+		return customTags.stream().filter(s -> s.itemID == itemId).<CustomTag>toArray(CustomTag[]::new);
 	}
 
-	private CustomTagLocation getLocForItem(int itemId)
+//	private String getTagForItem(int itemId)
+//	{
+//		for (CustomTag tag : customTags)
+//		{
+//			if (tag.itemID == itemId)
+//			{
+//				return tag.tag;
+//			}
+//		}
+//		return null;
+//	}
+//
+//	private CustomTagLocation getLocForItem(int itemId)
+//	{
+//		for (CustomTag tag : customTags)
+//		{
+//			if (tag.itemID == itemId)
+//			{
+//				return tag.loc;
+//			}
+//		}
+//		return null;
+//	}
+
+	private void removeTag(CustomTag toRemove)
 	{
-		for (CustomTag tag : customTags)
-		{
-			if (tag.itemID == itemId)
-			{
-				return tag.loc;
-			}
-		}
-		return null;
+		customTags.remove(toRemove);
+		String newConfig = customTags.stream().map(CustomTag::toLine)
+			.collect(Collectors.joining("\n"));
+		config.setCustomTags(newConfig);
+//		String[] lines = config.getCustomTags().split("\n");
+//		StringBuilder newConfig = new StringBuilder();
+//
+//		for (String line : lines)
+//		{
+//			if (line.trim().isEmpty())
+//			{
+//				continue;
+//			}
+//
+//			CustomTag tag = CustomTag.fromString(line);
+//			if (tag.itemID != itemId)
+//			{
+//				if (newConfig.length() > 0)
+//				{
+//					newConfig.append("\n");
+//				}
+//				newConfig.append(line);
+//			}
+//		}
+//
+//		config.setCustomTags(newConfig.toString());
 	}
 
-	private void removeTag(int itemId)
-	{
-		String[] lines = config.getCustomTags().split("\n");
-		StringBuilder newConfig = new StringBuilder();
-
-		for (String line : lines)
-		{
-			if (line.trim().isEmpty())
-			{
-				continue;
-			}
-
-			CustomTag tag = CustomTag.fromString(line);
-			if (tag.itemID != itemId)
-			{
-				if (newConfig.length() > 0)
-				{
-					newConfig.append("\n");
-				}
-				newConfig.append(line);
-			}
-		}
-
-		config.setCustomTags(newConfig.toString());
-	}
-
-	private void openTagDialog(int itemId, String existingTag, CustomTagLocation existingLoc)
+	private void createTagDialog(int itemId)
 	{
 		chatboxPanelManager.openTextInput("Enter custom tag text:")
-				.addCharValidator(c -> c != ',')
-				.value(existingTag != null ? existingTag : "")
-				.onDone((input) ->
+			.addCharValidator(c -> c != ',')
+			.value("")
+			.onDone((input) ->
+			{
+				clientThread.invoke(() ->
 				{
-					clientThread.invoke(() ->
+					if (input != null && !input.trim().isEmpty())
 					{
-						if (input != null && !input.trim().isEmpty())
-						{
-							addTag(itemId, input.trim(), existingLoc);
-						}
-					});
-				})
-				.build();
+						addTag(itemId, input.trim());
+					}
+				});
+			})
+			.build();
 	}
-
-	private void moveTagDialog(int itemId, CustomTagLocation existingLoc)
+	private void editTagDialog(CustomTag existingTag)
 	{
-//		chatboxPanelManager.openTextMenuInput("Tab laid out using the '" + autoLayout.getName() + "' layout.")
-//			.option("1. Keep", () ->
-//				saveLayout(new_))
-//			.option("2. Undo", () ->
-//				plugin.openTag(tag, old))
-//			.onClose(bankSearch::layoutBank)
-//			.build();
-		var builder = chatboxPanelManager.openTextMenuInput("Set tag location for \""+itemId+"\".");
+		chatboxPanelManager.openTextInput("Enter custom tag text:")
+			.addCharValidator(c -> c != ',')
+			.value(existingTag.tag)
+			.onDone((input) ->
+			{
+				clientThread.invoke(() ->
+				{
+					if (input != null && !input.trim().isEmpty())
+					{
+						editTag(existingTag, input.trim());
+					}
+				});
+			})
+			.build();
+	}
+	private void moveTagDialog(CustomTag tag)
+	{
+		var builder = chatboxPanelManager.openTextMenuInput("Set tag location for \""+tag.itemID+"\".");
 
-		if(existingLoc != CustomTagLocation.BOTTOM_LEFT)
+		if(tag.loc != CustomTagLocation.BOTTOM_LEFT)
 			builder = builder.option("1. Bottom Left", () ->
 				clientThread.invoke(() ->
 				{
-					moveTag(itemId, CustomTagLocation.BOTTOM_LEFT);
+					moveTag(tag, CustomTagLocation.BOTTOM_LEFT);
 				}));
-		if(existingLoc != CustomTagLocation.BOTTOM_RIGHT)
+		if(tag.loc != CustomTagLocation.BOTTOM_RIGHT)
 			builder = builder.option("2. Bottom Right", () ->
 				clientThread.invoke(() ->
 				{
-					moveTag(itemId, CustomTagLocation.BOTTOM_RIGHT);
+					moveTag(tag, CustomTagLocation.BOTTOM_RIGHT);
 				}));
-		if(existingLoc != CustomTagLocation.TOP_LEFT)
+		if(tag.loc != CustomTagLocation.TOP_LEFT)
 			builder = builder.option("3. Top Left", () ->
 				clientThread.invoke(() ->
 				{
-					moveTag(itemId, CustomTagLocation.TOP_LEFT);
+					moveTag(tag, CustomTagLocation.TOP_LEFT);
 				}));
-		if(existingLoc != CustomTagLocation.TOP_RIGHT)
+		if(tag.loc != CustomTagLocation.TOP_RIGHT)
 			builder = builder.option("4. Top Right", () ->
 				clientThread.invoke(() ->
 				{
-					moveTag(itemId, CustomTagLocation.TOP_RIGHT);
+					moveTag(tag, CustomTagLocation.TOP_RIGHT);
 				}));
 
 		builder.build();
@@ -232,110 +252,72 @@ public class CustomItemTagsPlugin extends Plugin
 					&& "Examine".equals(entry.getOption()) && entry.getIdentifier() == 10)
 			{
 				final int itemId = w.getItemId();
-				final String existingTag = getTagForItem(itemId);
-				final CustomTagLocation existingLoc = getLocForItem(itemId);
+				final CustomTag[] tags = getTagsForItem(itemId);
 
-				// Create parent menu entry with type RUNELITE
-				final MenuEntry parent = client.createMenuEntry(idx)
+				if(tags.length <= 1) {
+					// Create parent menu entry with type RUNELITE
+					final MenuEntry parent = client.createMenuEntry(idx)
 						.setOption("Text tag")
 						.setTarget(entry.getTarget())
 						.setType(MenuAction.RUNELITE);
 
-				// Create submenu from parent
-				final Menu submenu = parent.createSubMenu();
+					// Create submenu from parent
+					final Menu submenu = parent.createSubMenu();
 
-				if (existingTag == null)
-				{
-					// No existing tag - show "Set" submenu option
-					submenu.createMenuEntry(0)
-							.setOption("Set")
-							.setType(MenuAction.RUNELITE)
-							.onClick(e -> openTagDialog(itemId, null, null));
-				}
-				else
-				{
-					// Tag exists - show "Edit" and "Remove" submenu options
-					submenu.createMenuEntry(0)
-							.setOption("Edit")
-							.setType(MenuAction.RUNELITE)
-							.onClick(e -> openTagDialog(itemId, existingTag, existingLoc));
+					CustomTag headTag = tags.length == 0?null:tags[0];
 
-					submenu.createMenuEntry(0)
-							.setOption("Remove")
-							.setType(MenuAction.RUNELITE)
-							.onClick(e -> removeTag(itemId));
+					if (headTag == null)
+					{
+						// No existing tag - show "Set" submenu option
+						submenu.createMenuEntry(0)
+								.setOption("Set")
+								.setType(MenuAction.RUNELITE)
+								.onClick(e -> createTagDialog(itemId));
+					}
+					else
+					{
+						// Tag exists - show "Edit" and "Remove" submenu options
+						submenu.createMenuEntry(0)
+								.setOption("Edit")
+								.setType(MenuAction.RUNELITE)
+								.onClick(e -> editTagDialog(headTag));
 
-					submenu.createMenuEntry(0)
-						.setOption("Move")
-						.setType(MenuAction.RUNELITE)
-						.onClick(e -> moveTagDialog(itemId, existingLoc));
+						submenu.createMenuEntry(0)
+								.setOption("Remove")
+								.setType(MenuAction.RUNELITE)
+								.onClick(e -> removeTag(headTag));
+
+						submenu.createMenuEntry(0)
+							.setOption("Move")
+							.setType(MenuAction.RUNELITE)
+							.onClick(e -> moveTagDialog(headTag));
+					}
 				}
 			}
 		}
 	}
-
-	void addTag(int itemId, String tagText, CustomTagLocation tagLocation)
+	void editTag(CustomTag tag, String newText)
 	{
-		String[] lines = config.getCustomTags().split("\n");
-		StringBuilder newConfig = new StringBuilder();
-
-		boolean foundOld = false;
-		for (String line : lines)
-		{
-			if (line.trim().isEmpty())
-			{
-				continue;
-			}
-
-			CustomTag tag = CustomTag.fromString(line);
-			if (tag.itemID == itemId)
-			{
-				line = tagText + "," + itemId;
-				if(tagLocation != null)
-				{
-					line = line + "," + tagLocation.getAbbriviated();
-				}
-				if(foundOld) continue;
-				foundOld=true;
-			}
-
-			if (newConfig.length() > 0)
-			{
-				newConfig.append("\n");
-			}
-			newConfig.append(line);
-		}
-
-		config.setCustomTags(newConfig.toString());
+		tag.setTag(newText);
+		String newConfig = customTags.stream().map(CustomTag::toLine)
+			.collect(Collectors.joining("\n"));
+		config.setCustomTags(newConfig);
 	}
 
-	void moveTag(int itemId, CustomTagLocation tagLocation)
+	void addTag(int itemId, String itemTag)
 	{
-		String[] lines = config.getCustomTags().split("\n");
-		StringBuilder newConfig = new StringBuilder();
+		customTags.add(new CustomTag(itemTag, itemId));
+		String newConfig = customTags.stream().map(CustomTag::toLine)
+			.collect(Collectors.joining("\n"));
+		config.setCustomTags(newConfig);
+	}
 
-		for (String line : lines)
-		{
-			line = line.trim();
-			if (line.isEmpty())
-			{
-				continue;
-			}
-
-			CustomTag tag = CustomTag.fromString(line);
-			if (tag.itemID == itemId)
-			{
-				tag = tag.withLoc(tagLocation);
-			}
-
-			if (newConfig.length() > 0)
-			{
-				newConfig.append("\n");
-			}
-			newConfig.append(tag.toLine());
-		}
-
-		config.setCustomTags(newConfig.toString());
+	void moveTag(CustomTag tag, CustomTagLocation nLocation)
+	{
+		tag.setLoc(nLocation);
+		String newConfig = customTags.stream().map(CustomTag::toLine)
+			.collect(Collectors.joining("\n"));
+		config.setCustomTags(newConfig);
 	}
 
 

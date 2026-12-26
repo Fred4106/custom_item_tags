@@ -29,6 +29,8 @@ import com.google.inject.Inject;
 
 import java.awt.*;
 import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
 
 import net.runelite.api.widgets.InterfaceID;
 import net.runelite.api.widgets.WidgetItem;
@@ -39,61 +41,58 @@ import net.runelite.client.ui.overlay.components.TextComponent;
 
 class CustomItemTagsOverlay extends WidgetItemOverlay
 {
-    private final CustomItemTagsConfig config;
-    private final ItemManager itemManager;
+	private final CustomItemTagsConfig config;
+	private final ItemManager itemManager;
 
-    @Inject
-    CustomItemTagsOverlay(CustomItemTagsConfig config, ItemManager itemManager)
-    {
-        this.config = config;
-        this.itemManager = itemManager;
-        showOnInventory();
-        showOnBank();
-        showOnInterfaces(InterfaceID.KEPT_ON_DEATH, InterfaceID.GUIDE_PRICES, InterfaceID.LOOTING_BAG, InterfaceID.SEED_BOX, InterfaceID.KINGDOM);
-    }
+	@Inject
+	CustomItemTagsOverlay(CustomItemTagsConfig config, ItemManager itemManager)
+	{
+		this.config = config;
+		this.itemManager = itemManager;
+		showOnInventory();
+		showOnBank();
+		showOnInterfaces(InterfaceID.KEPT_ON_DEATH, InterfaceID.GUIDE_PRICES, InterfaceID.LOOTING_BAG, InterfaceID.SEED_BOX, InterfaceID.KINGDOM);
+	}
+	@Override
+	public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem widgetItem)
+	{
+		Set<CustomTagLocation> drawnLocations=  new HashSet<CustomTagLocation>();
+		for (CustomTag item : CustomItemTagsPlugin.getTagsForItem(itemId))
+		{
+			if (drawnLocations.add(item.loc))
+			{
+				graphics.setFont(FontManager.getRunescapeSmallFont());
+				renderText(graphics, widgetItem.getCanvasBounds(), item.tag, item.loc);
+			}
+		}
+	}
 
-    static final Collection<CustomTag> customTags = CustomItemTagsPlugin.getTags();
-
-    @Override
-    public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem widgetItem)
-    {
-        for (CustomTag item : customTags)
-        {
-            if (item.itemID == itemId)
-            {
-                graphics.setFont(FontManager.getRunescapeSmallFont());
-                renderText(graphics, widgetItem.getCanvasBounds(), item.tag, item.loc);
-                break;
-            }
-        }
-    }
-
-    private void renderText(Graphics2D graphics, Rectangle bounds, String itemTag, CustomTagLocation loc)
-    {
-        final TextComponent textComponent = new TextComponent();
+	private void renderText(Graphics2D graphics, Rectangle bounds, String itemTag, CustomTagLocation loc)
+	{
+		final TextComponent textComponent = new TextComponent();
 //        textComponent.setColor(Color.white);  //TODO can add colors here in the future, modify fromString
-        textComponent.setText(itemTag);
-        var textDimension = textComponent.render(graphics);
+		textComponent.setText(itemTag);
+		var textDimension = textComponent.render(graphics);
 
-        int itemOverlayX = (int) ((
-            loc == CustomTagLocation.BOTTOM_LEFT ||
-                loc == CustomTagLocation.TOP_LEFT
-        )
-            ? bounds.getMinX()
-            : bounds.getMaxX() - textDimension.getWidth() - 1
-        );
+		int itemOverlayX = (int) ((
+			loc == CustomTagLocation.BOTTOM_LEFT ||
+				loc == CustomTagLocation.TOP_LEFT
+		)
+			? bounds.getMinX()
+			: bounds.getMaxX() - textDimension.getWidth() - 1
+		);
 
-        int itemOverlayY = (int) ((
-            loc == CustomTagLocation.TOP_LEFT ||
-               loc == CustomTagLocation.TOP_RIGHT
-        )
-            ? bounds.getMinY() + textDimension.getHeight() - 1
-            : bounds.getMaxY()
-        );
+		int itemOverlayY = (int) ((
+			loc == CustomTagLocation.TOP_LEFT ||
+			   loc == CustomTagLocation.TOP_RIGHT
+		)
+			? bounds.getMinY() + textDimension.getHeight() - 1
+			: bounds.getMaxY()
+		);
 
 //        textComponent.setPosition(new Point(bounds.x - 1, ));
-        textComponent.setPosition(new Point(itemOverlayX, itemOverlayY));
-        textComponent.render(graphics);
-    }
+		textComponent.setPosition(new Point(itemOverlayX, itemOverlayY));
+		textComponent.render(graphics);
+	}
 
 }
